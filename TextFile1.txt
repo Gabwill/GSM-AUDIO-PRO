@@ -1,0 +1,450 @@
+ALGORITMO: SistemaGSMAudio
+
+//-------CLASE: Proveedor -------------
+CLASE Proveedor
+  ATRIBUTOS:
+    cadena  nombre
+    cadena  ruc
+    cadena  direccion
+    real    compra
+    entero  num_letras
+    real    precio_letra
+
+  CONSTRUCTOR Proveedor(nombre, ruc, direccion, compra, num_letras)
+    this.nombre       <- nombre
+    this.ruc          <- ruc
+    this.direccion    <- direccion
+    this.compra       <- compra
+    this.num_letras   <- num_letras
+    this.precio_letra <- compra / num_letras
+  FIN CONSTRUCTOR
+FIN CLASE
+
+
+
+
+// ----CLASE: LetraCredito ----------------
+CLASE LetraCredito
+  ATRIBUTOS:
+    entero  id
+    real    monto
+    fecha   fecha_vencimiento
+    cadena  estado       // 'PENDIENTE' | 'PAGADO' | 'PARCIAL'
+    real    saldo_restante
+
+  CONSTRUCTOR LetraCredito(id, monto, fecha_vencimiento)
+    this.id                <- id
+    this.monto             <- monto
+    this.fecha_vencimiento <- fecha_vencimiento
+    this.estado            <- 'PENDIENTE'
+    this.saldo_restante    <- monto
+  FIN CONSTRUCTOR
+FIN CLASE
+
+
+
+
+//---CLASE: Cliente ------
+CLASE Cliente
+  ATRIBUTOS:
+    cadena  nombre
+    cadena  dni_ruc
+    cadena  celular
+    real    total
+    entero  num_cuotas
+    real    pago_cuota
+    lista<CuotaCredito> cuotas
+
+  CONSTRUCTOR Cliente(nombre, dni_ruc, celular, total, num_cuotas)
+    this.nombre     <- nombre
+    this.dni_ruc    <- dni_ruc
+    this.celular    <- celular
+    this.total      <- total
+    this.num_cuotas <- num_cuotas
+    this.pago_cuota <- total / num_cuotas
+    this.cuotas     <- NUEVA lista vacía
+  FIN CONSTRUCTOR
+FIN CLASE
+
+
+
+
+// ------CLASE: CuotaCredito ---------
+CLASE CuotaCredito
+  ATRIBUTOS:
+    entero  id
+    real    monto
+    fecha   fecha_vencimiento
+    cadena  estado
+    real    saldo_restante
+
+  CONSTRUCTOR CuotaCredito(id, monto, fecha_vencimiento)
+    this.id                <- id
+    this.monto             <- monto
+    this.fecha_vencimiento <- fecha_vencimiento
+    this.estado            <- 'PENDIENTE'
+    this.saldo_restante    <- monto
+  FIN CONSTRUCTOR
+FIN CLASE
+
+
+
+
+
+// --------CLASE: Producto -----------
+  ATRIBUTOS:
+    cadena  nombre
+    cadena  codigo
+    entero  cantidad
+    cadena  ubicacion
+
+  CONSTRUCTOR Producto(nombre, codigo, cantidad, ubicacion)
+    this.nombre    <- nombre
+    this.codigo    <- codigo
+    this.cantidad  <- cantidad
+    this.ubicacion <- ubicacion
+  FIN CONSTRUCTOR
+FIN CLASE
+
+
+
+
+
+// Variables globales-----------
+
+lista<Proveedor>   listaProveedores <- vacía
+lista<Cliente>     listaClientes    <- vacía
+lista<Producto>    listaProductos   <- vacía
+entero             contadorCuotas   <- 1
+entero             contadorLetras   <- 1
+
+
+
+// ---FUNCIÓN: ValidarNumero --------------
+
+FUNCIÓN ValidarNumero(entero min, entero max) : entero
+  REPETIR
+    LEER valor
+    SI (valor >= min Y valor <= max) ENTONCES
+      RETORNAR valor
+    SINO
+      ESCRIBIR 'Número inválido. Ingrese entre ' + min + ' y ' + max
+    FIN SI
+  FIN REPETIR
+FIN FUNCIÓN
+
+
+
+
+
+// -------FUNCIÓN: LeerTexto -----------------
+FUNCIÓN LeerTexto(cadena campo) : cadena
+  REPETIR
+    LEER entrada
+    SI (entrada != '') ENTONCES
+      RETORNAR entrada
+    SINO
+      ESCRIBIR 'El campo ' + campo + ' no puede estar vacío'
+    FIN SI
+  FIN REPETIR
+FIN FUNCIÓN
+
+
+
+
+
+// -------FUNCIÓN: LeerDecimalPositivo -------------
+
+
+FUNCIÓN LeerDecimalPositivo(cadena campo) : real
+  REPETIR
+    LEER valor
+    SI (valor > 0) ENTONCES
+      RETORNAR valor
+    SINO
+      ESCRIBIR campo + ' debe ser un valor positivo mayor a 0'
+    FIN SI
+  FIN REPETIR
+FIN FUNCIÓN
+
+
+
+
+// ------ FUNCIÓN: ValidarRUC ----------
+
+FUNCIÓN ValidarRUC() : cadena
+  REPETIR
+    LEER ruc
+    SI (Longitud(ruc) <= 13) Y (ruc ES NUMERICO) ENTONCES
+      RETORNAR ruc
+    SINO
+      ESCRIBIR 'El RUC debe tener 13 dígitos y no llevar letras'
+    FIN SI
+  FIN REPETIR
+FIN FUNCIÓN
+
+
+
+
+//----------FUNCIÓN: ValidarCelular-------
+
+
+FUNCIÓN ValidarCelular() : cadena
+  REPETIR
+    LEER celular
+    SI (Longitud(celular) = 9) Y (celular ES NUMERICO) ENTONCES
+      RETORNAR celular
+    SINO
+      ESCRIBIR 'El número de celular debe tener 9 dígitos'
+    FIN SI
+  FIN REPETIR
+FIN FUNCIÓN
+
+
+
+
+// - FUNCIÓN: GenerarCuotas --------
+
+
+FUNCIÓN GenerarCuotas(Cliente cliente)
+  real    montoCuota <- cliente.total / cliente.num_cuotas
+  fecha   fechaBase  <- HOY()
+  PARA i DESDE 1 HASTA cliente.num_cuotas HACER
+    fecha fechaVenc  <- fechaBase + (30 * i) días
+    CuotaCredito c   <- NUEVA CuotaCredito(contadorCuotas, montoCuota, fechaVenc)
+    cliente.cuotas.agregar(c)
+    contadorCuotas   <- contadorCuotas + 1
+  FIN PARA
+FIN FUNCIÓN
+
+
+
+//------FUNCIÓN: GenerarLetras -----------
+
+
+FUNCIÓN GenerarLetras(Proveedor prov) : lista<LetraCredito>
+  lista<LetraCredito> letras <- vacía
+  real    montoLetra <- prov.compra / prov.num_letras
+  fecha   fechaBase  <- HOY()
+  PARA i DESDE 1 HASTA prov.num_letras HACER
+    fecha fechaVenc  <- fechaBase + (30 * i) días
+    LetraCredito l   <- NUEVA LetraCredito(contadorLetras, montoLetra, fechaVenc)
+    letras.agregar(l)
+    contadorLetras   <- contadorLetras + 1
+  FIN PARA
+  RETORNAR letras
+FIN FUNCIÓN
+
+
+
+
+// -------- FUNCIÓN: ExportarCSV----------
+
+
+FUNCIÓN ExportarCSV(cadena nombreTienda)
+  cadena ruta <- 'reparto_' + nombreTienda + '.csv'
+  ABRIR archivo ruta EN MODO ESCRITURA
+  ESCRIBIR EN archivo 'Codigo,Nombre,Cantidad,Ubicacion'
+  PARA CADA producto EN listaProductos HACER
+    ESCRIBIR EN archivo:
+      producto.codigo + ',' + producto.nombre + ',' +
+      producto.cantidad + ',' + producto.ubicacion
+  FIN PARA
+  CERRAR archivo
+  ESCRIBIR 'Archivo exportado: ' + ruta
+FIN FUNCIÓN
+
+
+
+
+
+// PROCEDIMIENTO: IngresarCompras -----
+
+PROCEDIMIENTO IngresarCompras()
+  cadena  respuesta
+  REPETIR
+    ESCRIBIR '══ INGRESAR COMPRAS ══'
+
+    ESCRIBIR 'Nombre de la empresa: '
+    cadena empresa   <- LeerTexto('Empresa')
+
+    ESCRIBIR 'RUC: '
+    cadena ruc       <- ValidarRUC()
+
+    ESCRIBIR 'Dirección: '
+    cadena direccion <- LeerTexto('Dirección')
+
+    ESCRIBIR 'Monto total de la compra (S/.): '
+    real compra      <- LeerDecimalPositivo('Monto')
+
+    ESCRIBIR 'Número de letras: '
+    entero numLetras <- ValidarNumero(1, 120)
+
+    Proveedor prov   <- NUEVO Proveedor(empresa, ruc, direccion, compra, numLetras)
+    lista letras     <- GenerarLetras(prov)
+    listaProveedores.agregar(prov)
+
+    ESCRIBIR '--- COMPRA REGISTRADA ---'
+    ESCRIBIR 'Empresa   : ' + empresa
+    ESCRIBIR 'RUC       : ' + ruc
+    ESCRIBIR 'Total     : S/. ' + compra
+    ESCRIBIR 'Letras    : ' + numLetras
+    ESCRIBIR 'C/Letra   : S/. ' + (compra / numLetras)
+    ESCRIBIR '--- LETRAS GENERADAS ---'
+    PARA CADA letra EN letras HACER
+      ESCRIBIR 'Letra ' + letra.id + ' | Vence: ' + letra.fecha_vencimiento + ' | S/. ' + letra.monto
+    FIN PARA
+
+    ESCRIBIR '¿Desea editar alguna letra? (S/N): '
+    LEER respuesta
+    SI (respuesta = 'S') ENTONCES
+      ESCRIBIR 'Ingrese el ID de la letra a editar: '
+      entero idLetra <- ValidarNumero(1, numLetras)
+      ESCRIBIR 'Nueva fecha (DD/MM/AAAA): '
+      LEER nuevaFecha
+      letras[idLetra - 1].fecha_vencimiento <- nuevaFecha
+      ESCRIBIR 'Letra actualizada correctamente'
+    FIN SI
+
+    ESCRIBIR '¿Desea ingresar otra compra? (S/N): '
+    LEER respuesta
+  HASTA QUE respuesta = 'N' O respuesta = 'n'
+FIN PROCEDIMIENTO
+
+
+
+
+
+
+
+
+// PROCEDIMIENTO: IngresarVentas--------------------
+PROCEDIMIENTO IngresarVentas()
+  cadena  respuesta
+  REPETIR
+    ESCRIBIR '══ INGRESAR VENTAS ══'
+
+    ESCRIBIR 'Nombre del cliente: '
+    cadena nombre   <- LeerTexto('Nombre')
+
+    ESCRIBIR 'DNI o RUC: '
+    cadena dniRuc   <- LeerTexto('DNI/RUC')
+
+    ESCRIBIR 'Celular: '
+    cadena celular  <- ValidarCelular()
+
+    ESCRIBIR 'Monto total de la venta (S/.): '
+    real total      <- LeerDecimalPositivo('Monto')
+
+    ESCRIBIR 'Número de cuotas: '
+    entero numCuotas <- ValidarNumero(1, 60)
+
+    Cliente cli     <- NUEVO Cliente(nombre, dniRuc, celular, total, numCuotas)
+    GenerarCuotas(cli)
+    listaClientes.agregar(cli)
+
+    ESCRIBIR '--- CUOTAS GENERADAS ---'
+    PARA CADA cuota EN cli.cuotas HACER
+      ESCRIBIR 'Cuota ' + cuota.id + ' | Vence: ' + cuota.fecha_vencimiento + ' | S/. ' + cuota.monto
+    FIN PARA
+
+    ESCRIBIR '¿Desea editar alguna cuota? (S/N): '
+    LEER respuesta
+    SI (respuesta = 'S') ENTONCES
+      ESCRIBIR 'ID de cuota a editar: '
+      entero idCuota <- ValidarNumero(1, numCuotas)
+      ESCRIBIR 'Nueva fecha de vencimiento (DD/MM/AAAA): '
+      LEER nuevaFecha
+      ESCRIBIR 'Nuevo monto (dejar en 0 para no cambiar): '
+      real nuevoMonto <- LeerDecimalPositivo('Monto')
+      SI (nuevoMonto > 0) ENTONCES
+        cli.cuotas[idCuota - 1].monto          <- nuevoMonto
+        cli.cuotas[idCuota - 1].saldo_restante <- nuevoMonto
+      FIN SI
+      cli.cuotas[idCuota - 1].fecha_vencimiento <- nuevaFecha
+      ESCRIBIR 'Cuota actualizada correctamente'
+    FIN SI
+
+    ESCRIBIR '¿Desea ingresar otra venta? (S/N): '
+    LEER respuesta
+  HASTA QUE respuesta = 'N' O respuesta = 'n'
+FIN PROCEDIMIENTO
+
+
+
+
+
+
+// --PROCEDIMIENTO: IngresarProductos ---
+PROCEDIMIENTO IngresarProductos()
+  cadena  respuesta
+  REPETIR
+    ESCRIBIR '══ INGRESO DE PRODUCTOS ══'
+
+    ESCRIBIR 'Nombre del producto: '
+    cadena nombre    <- LeerTexto('Nombre')
+
+    ESCRIBIR 'Código: '
+    cadena codigo    <- LeerTexto('Código')
+
+    ESCRIBIR 'Cantidad recibida: '
+    entero cantidad  <- ValidarNumero(1, 999999)
+
+    ESCRIBIR 'Ubicación (ej: Tienda Norte, Tienda Sur): '
+    cadena ubicacion <- LeerTexto('Ubicación')
+
+    Producto prod    <- NUEVO Producto(nombre, codigo, cantidad, ubicacion)
+    listaProductos.agregar(prod)
+
+    ESCRIBIR '--- PRODUCTO REGISTRADO ---'
+    ESCRIBIR 'Nombre    : ' + nombre
+    ESCRIBIR 'Código    : ' + codigo
+    ESCRIBIR 'Cantidad  : ' + cantidad
+    ESCRIBIR 'Ubicación : ' + ubicacion
+
+    ESCRIBIR '¿Desea ingresar otro producto? (S/N): '
+    LEER respuesta
+  HASTA QUE respuesta = 'N' O respuesta = 'n'
+
+  ESCRIBIR '¿Desea exportar el archivo CSV de reparto? (S/N): '
+  LEER respuesta
+  SI (respuesta = 'S') ENTONCES
+    ESCRIBIR 'Nombre de la tienda destino: '
+    cadena tienda <- LeerTexto('Tienda')
+    ExportarCSV(tienda)
+    ESCRIBIR 'Archivo listo para importar al sistema de inventario'
+  FIN SI
+FIN PROCEDIMIENTO
+
+
+
+
+
+// ----------------------
+INICIO
+
+  entero opcion_menu
+
+  REPETIR
+    ESCRIBIR ''
+    ESCRIBIR '       SISTEMA GSM AUDIO              '
+    ESCRIBIR ''
+    ESCRIBIR '  [1]  INGRESAR COMPRAS               '
+    ESCRIBIR '  [2]  INGRESAR VENTAS                '
+    ESCRIBIR '  [3]  INGRESO DE PRODUCTOS           '
+    ESCRIBIR '  [0]  SALIR                          '
+    ESCRIBIR ''
+    ESCRIBIR 'Seleccione una opción [0-3]: '
+
+    opcion_menu <- ValidarNumero(0, 3)
+
+    SEGÚN opcion_menu HACER
+      CASO 1: IngresarCompras()
+      CASO 2: IngresarVentas()
+      CASO 3: IngresarProductos()
+      CASO 0: ESCRIBIR 'Saliendo del sistema...'
+    FIN SEGÚN
+
+  HASTA QUE opcion_menu = 0
+
+FIN
